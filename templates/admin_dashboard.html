@@ -137,6 +137,7 @@
                             <th>Description</th>
                             <th>Timestamp</th>
                             <th>Status</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody id="live-alert-table">
@@ -241,7 +242,13 @@
                 "<td><span class='" + badgeClass + "'>" + a.risk_level + "</span></td>" +
                 "<td>" + a.description + "</td>" +
                 "<td>" + a.timestamp + "</td>" +
-                "<td><span class='badge bg-primary'>" + a.status + "</span></td>";
+                "<td><span class='badge bg-primary'>" + a.status + "</span></td>" +
+                "<td>" +
+                  "<form method='POST' action='/admin/alerts/" + a.id + "/resolve' " +
+                        "onsubmit='return confirm(\"Mark this alert as resolved?\");'>" +
+                    "<button type='submit' class='btn btn-sm btn-success'>Mark as resolved</button>" +
+                  "</form>" +
+                "</td>";
             table.appendChild(row);
         });
     }

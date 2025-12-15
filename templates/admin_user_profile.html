@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>User Profile – {{ user.username }}</h2>
+
+<p><strong>Department:</strong> {{ user.department or "Not set" }}</p>
+<p><strong>Role:</strong> {{ user.role }}</p>
+
+{% if profile %}
+  <h4 class="mt-3">Behaviour Stats</h4>
+  <p>Avg downloads/day: {{ profile.avg_downloads_per_day }}</p>
+  <p>Std downloads/day: {{ profile.std_downloads_per_day }}</p>
+  <p>Avg login hour: {{ profile.avg_login_hour }}</p>
+  <p>Std login hour: {{ profile.std_login_hour }}</p>
+{% endif %}
+
+<h4 class="mt-4">Recent Alerts</h4>
+<ul>
+  {% for a in alerts %}
+    <li>[{{ a.risk_level }}] {{ a.description }} – {{ a.status }}</li>
+  {% else %}
+    <li>No alerts for this user.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

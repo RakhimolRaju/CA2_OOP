@@ -22,13 +22,13 @@
     <div class="table-responsive">
       <table class="table table-striped table-hover mb-0 align-middle">
         <thead class="table-light">
-        <tr>
-          <th>ID</th>
-          <th>Username</th>
-          <th>Role</th>
-          <th>Department</th>
-          <th>Actions</th>
-        </tr>
+          <tr>
+            <th>ID</th>
+            <th>Username</th>
+            <th>Role</th>
+            <th>Department</th>
+            <th>Actions</th>
+          </tr>
         </thead>
         <tbody>
         {% for u in users %}
@@ -38,6 +38,13 @@
             <td>{{ u.role }}</td>
             <td>{{ u.department or '-' }}</td>
             <td>
+              <!-- View Profile -->
+              <a class="btn btn-sm btn-secondary me-1"
+                 href="{{ url_for('admin_user_profile', user_id=u.id) }}">
+                View Profile
+              </a>
+
+              <!-- Make Admin (only for non-admins) -->
               {% if u.role != 'admin' %}
                 <a href="{{ url_for('make_admin', user_id=u.id) }}"
                    class="btn btn-sm btn-outline-secondary me-1">
@@ -45,18 +52,23 @@
                 </a>
               {% endif %}
 
+              <!-- Reset Password -->
               <form action="{{ url_for('admin_reset_password', user_id=u.id) }}"
-                    method="POST" class="d-inline-flex align-items-center">
-                <input type="password" name="new_password" class="form-control form-control-sm me-1"
+                    method="POST"
+                    class="d-inline-flex align-items-center me-1">
+                <input type="password"
+                       name="new_password"
+                       class="form-control form-control-sm me-1"
                        placeholder="New password">
                 <button type="submit" class="btn btn-sm btn-outline-primary">
                   Reset PW
                 </button>
               </form>
 
+              <!-- Delete (cannot delete yourself) -->
               {% if current_user.id != u.id %}
                 <a href="{{ url_for('delete_user', user_id=u.id) }}"
-                   class="btn btn-sm btn-outline-danger ms-1"
+                   class="btn btn-sm btn-outline-danger"
                    onclick="return confirm('Delete this user?');">
                   Delete
                 </a>

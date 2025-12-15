@@ -2,6 +2,7 @@ from flask import (
     Flask, render_template, redirect,
     url_for, request, flash, send_from_directory
 )
+from datetime import datetime 
 from flask import jsonify
 from flask_mail import Mail, Message
 from flask_sqlalchemy import SQLAlchemy
@@ -12,6 +13,7 @@ from flask_login import (
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta
 from sqlalchemy import func
+from flask import abort
 import os
 
 # -------------------- APP CONFIG --------------------
@@ -67,17 +69,25 @@ class Alert(db.Model):
 
 
 class UserProfile(db.Model):
-    """
-    Optional baseline profile per user (for anomaly detection).
-    Can be updated from history or manually.
-    """
+    __tablename__ = 'user_profile'
+
     id = db.Column(db.Integer, primary_key=True)
-    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), unique=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('user.id'), unique=True, nullable=False)
+
     avg_downloads_per_day = db.Column(db.Float, default=0.0)
     std_downloads_per_day = db.Column(db.Float, default=0.0)
-    avg_login_hour = db.Column(db.Float, default=9.0)
-    std_login_hour = db.Column(db.Float, default=3.0)
+
+    avg_login_hour = db.Column(db.Float, default=9.0)   # e.g. 9 AM typical login
+    std_login_hour = db.Column(db.Float, default=3.0)   # variation in hours
+
     last_profile_update = db.Column(db.DateTime)
+
+    user = db.relationship(
+        'User',
+        backref=db.backref('profile', uselist=False),
+        lazy=True
+    )
+
 
 
 @login_manager.user_loader
@@ -472,11 +482,36 @@ def register():
         )
         db.session.add(user)
         db.session.commit()
+        # After creating the user and committing to get new_user.id
+        new_profile = UserProfile(
+            user_id=user.id,
+            avg_downloads_per_day=0.0,
+            std_downloads_per_day=0.0,
+            avg_login_hour=9.0,
+            std_login_hour=3.0,
+            last_profile_update=datetime.utcnow()
+        )
+
+        db.session.add(new_profile)
+        db.session.commit()
 
         flash('Registration successful. You can now log in.', 'success')
         return redirect(url_for('login'))
 
     return render_template('register.html')
+
+
+
+@app.route('/my_profile')
+@login_required
+def my_profile():
+    profile = None
+    if current_user.profile:
+        profile = current_user.profile  # UserProfile data (behaviour stats)
+
+    return render_template('my_profile.html', user=current_user, profile=profile)
+
+
 
 
 @app.route('/change_password', methods=['GET', 'POST'])
@@ -503,8 +538,27 @@ def change_password():
     return render_template('change_password.html')
 
 
-# -------------------- ADMIN PAGES --------------------
 
+
+
+
+@app.route('/admin/users/<int:user_id>/profile')
+@login_required
+def admin_user_profile(user_id):
+    # Only admins can view other users' profiles
+    if current_user.role != 'admin':
+        abort(403)
+
+    user = User.query.get_or_404(user_id)
+    profile = getattr(user, 'profile', None)
+
+    return render_template(
+        'admin_user_profile.html',
+        user=user,
+        profile=profile
+    )
+
+# -------------------- ADMIN PAGES --------------------
 
 @app.route('/admin/dashboard')
 @login_required
@@ -578,6 +632,9 @@ def user_logs(user_id):
     })
 #-------------------------------------------------------------
 
+#-------------------------------------------------------------
+
+
 @app.route('/admin/logs')
 @login_required
 def view_logs():
@@ -586,6 +643,9 @@ def view_logs():
 
     logs = ActivityLog.query.order_by(ActivityLog.timestamp.desc()).limit(100).all()
     return render_template('activity_logs.html', logs=logs)
+
+
+    
 
 
 @app.route('/admin/users')
@@ -754,17 +814,24 @@ def alert_detail(alert_id):
         user=user
     )
 
-@app.route('/admin/alerts/<int:alert_id>/resolve')
+@app.route('/admin/alerts/<int:alert_id>/resolve', methods=['POST'])
 @login_required
 def resolve_alert(alert_id):
     if current_user.role != 'admin':
-        return "Unauthorized", 403
+        abort(403)
 
     alert = Alert.query.get_or_404(alert_id)
     alert.status = "Resolved"
+    # If you have a resolved_at column:
+    # alert.resolved_at = datetime.utcnow()
+
     db.session.commit()
     flash("Alert marked as resolved.", "success")
-    return redirect(url_for('alert_detail', alert_id=alert.id))
+
+    # Go back to where admin was
+    return redirect(request.referrer or url_for('admin_dashboard'))
+
+    
 
 @app.route('/my_activity')
 @login_required

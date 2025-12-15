@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Alert Details</h2>
+
+{% if alert %}
+  <p><strong>ID:</strong> {{ alert.id }}</p>
+  <p><strong>User ID:</strong> {{ alert.user_id }}</p>
+  <p><strong>Activity ID:</strong> {{ alert.activity_id }}</p>
+  <p><strong>Risk Level:</strong> {{ alert.risk_level }}</p>
+  <p><strong>Description:</strong> {{ alert.description }}</p>
+  <p><strong>Status:</strong> {{ alert.status }}</p>
+  <p><strong>Timestamp:</strong> {{ alert.timestamp }}</p>
+{% else %}
+  <p>No alert data available.</p>
+{% endif %}
+
+<a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary mt-3">
+  Back to Dashboard
+</a>
+{% endblock %}
