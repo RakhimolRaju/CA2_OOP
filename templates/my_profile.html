@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>My Profile</h2>
+
+<div class="card p-3">
+    <p><strong>Username:</strong> {{ user.username }}</p>
+    <p><strong>Department:</strong> {{ user.department or "Not set" }}</p>
+    <p><strong>Role:</strong> {{ user.role }}</p>
+
+    {% if profile %}
+    <h4 class="mt-4">Behaviour Statistics</h4>
+    <p><strong>Avg Downloads per Day:</strong> {{ profile.avg_downloads_per_day }}</p>
+    <p><strong>Std Downloads per Day:</strong> {{ profile.std_downloads_per_day }}</p>
+    <p><strong>Avg Login Hour:</strong> {{ profile.avg_login_hour }}</p>
+    <p><strong>Std Login Hour:</strong> {{ profile.std_login_hour }}</p>
+    <p><strong>Last Profile Update:</strong> {{ profile.last_profile_update }}</p>
+    {% endif %}
+</div>
+{% endblock %}

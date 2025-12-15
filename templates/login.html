@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+
+{% block title %}Login - InsiderGuard{% endblock %}
+
+{% block content %}
+
+<!-- ===== CUSTOM LOGIN PAGE STYLES (SAFE WITH GLOBAL BACKGROUND) ===== -->
+<style>
+
+    /* Remove local overlay since global overlay exists */
+    .bg-overlay {
+        display: none;
+    }
+
+    /* Login Card Styling */
+    .card {
+        background: rgba(255, 255, 255, 0.10) !important; /* translucent white */
+        backdrop-filter: blur(10px);
+        color: #ffffff !important; /* default card text = white */
+        border-radius: 14px;
+        box-shadow: 0px 4px 12px rgba(0,0,0,0.4);
+    }
+
+    /* All text inside card should be white */
+    .card * {
+        color: #ffffff !important;
+    }
+
+    /* Card header stays dark */
+    .card-header {
+        background: #1a1a1a !important;
+        color: #ffffff !important;
+    }
+
+    .card-header small {
+        color: #dcdcdc !important;
+    }
+
+    /* Input Fields */
+    .form-control {
+        background: rgba(255,255,255,0.25) !important;
+        border: 1px solid rgba(255,255,255,0.4) !important;
+        color: #ffffff !important;
+    }
+
+    /* White placeholder text */
+    .form-control::placeholder {
+        color: #eeeeee !important;
+        opacity: 1;
+    }
+
+    /* Login info text under the button */
+    p.login-info {
+        color: #ffffff !important;
+        font-size: 15px;
+    }
+
+    /* Register link stays blue */
+    p.login-info a {
+        color: #0d6efd !important;
+        font-weight: 600;
+    }
+
+    p.login-info a:hover {
+        color: #0a58ca !important;
+        text-decoration: underline;
+    }
+
+</style>
+
+
+
+<!-- ===== LOGIN CARD CONTENT ===== -->
+<div class="row justify-content-center" style="margin-top: 60px;">
+    <div class="col-md-5">
+
+        <div class="card shadow-lg border-0">
+
+            <div class="card-header text-center">
+                <h4 class="mb-0">InsiderGuard Threat Detection System</h4>
+                <small>User Login</small>
+            </div>
+
+            <div class="card-body">
+
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Login Form -->
+                <form method="POST" action="{{ url_for('login') }}">
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Username</label>
+                        <input type="text"
+                               class="form-control"
+                               id="username"
+                               name="username"
+                               placeholder="Enter your username"
+                               required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Password</label>
+                        <input type="password"
+                               class="form-control"
+                               id="password"
+                               name="password"
+                               placeholder="Enter your password"
+                               required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 mt-2">
+                        Login
+                    </button>
+
+                </form>
+
+                <!-- Register Link -->
+                <p class="mt-3 mb-0 text-center login-info">
+                    Don't have an account?
+                    <a href="{{ url_for('register') }}">Register here</a>.
+                </p>
+
+            </div>
+
+            <div class="card-footer text-center">
+                <small class="text-muted">&copy; 2025 InsiderGuard | Cybersecurity Incident Monitoring</small>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}

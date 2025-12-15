@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard - InsiderGuard{% endblock %}
+
+{% block head %}
+<style>
+    /* Make dark card headers readable */
+    .card-header.bg-dark,
+    .card-header.bg-dark * {
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        font-size: 1.05rem !important;
+    }
+
+    .clickable-card {
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .clickable-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <h2 class="page-title">Admin Dashboard</h2>
+    <p class="text-muted page-subtitle">
+        Overview of insider threat alerts and system activities.
+    </p>
+
+    <!-- ===== SUMMARY CARDS ===== -->
+    <div class="row mb-4">
+
+        <!-- ALL ACTIVITIES -->
+        <div class="col-md-4">
+            <a href="{{ url_for('view_logs') }}" class="text-decoration-none">
+                <div class="card shadow-sm p-3 clickable-card">
+                    <h4 class="text-dark">{{ logs_count }}</h4>
+                    <p class="text-muted mb-0">All recorded user activities</p>
+                </div>
+            </a>
+        </div>
+
+        <!-- HIGH RISK ALERTS -->
+        <div class="col-md-4">
+            <a href="{{ url_for('view_high_risk_alerts') }}" class="text-decoration-none">
+                <div class="card shadow-sm p-3 clickable-card">
+                    <h4 class="text-danger">{{ high_risk_count }}</h4>
+                    <p class="text-muted mb-0">Alerts with HIGH risk level</p>
+                </div>
+            </a>
+        </div>
+
+        <!-- RECENT LIVE ALERTS COUNT -->
+        <div class="col-md-4">
+            <a href="#recent-alerts-table" class="text-decoration-none">
+                <div class="card shadow-sm p-3 clickable-card">
+                    <h4 id="recent-alert-count" class="text-dark">0</h4>
+                    <p class="text-muted mb-0">Recent Alerts (Live Updating)</p>
+                </div>
+            </a>
+        </div>
+
+    </div>
+
+    <!-- ===== WEEKLY SYSTEM ACTIVITY CHART ===== -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">
+            System Activity Overview (Past Week)
+        </div>
+        <div class="card-body">
+            <canvas id="adminActivityChart"></canvas>
+        </div>
+    </div>
+
+    <!-- ===== USER LOG VIEWER (DROPDOWN + TABLE) ===== -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header bg-dark text-white">
+            View Activity by User
+        </div>
+        <div class="card-body">
+
+            <div class="row g-2 align-items-end">
+                <div class="col-md-6">
+                    <label for="userSelector" class="form-label">Select User</label>
+                    <select id="userSelector" class="form-select">
+                        <option value="">-- Select a user --</option>
+                        {% for u in users %}
+                            <option value="{{ u.id }}">{{ u.username }} (ID: {{ u.id }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <hr>
+
+            <div class="table-responsive mt-2">
+                <table class="table table-striped table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Action</th>
+                            <th>Risk Score</th>
+                            <th>Timestamp</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-log-table">
+                        <!-- Filled dynamically via JS when a user is selected -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== LIVE ALERT TABLE ===== -->
+    <div id="recent-alerts" class="card shadow-sm mb-4">
+
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">Recent Alerts</h5>
+            <small class="text-light">
+                Medium and High risk alerts update live every 5 seconds.
+            </small>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table id="recent-alerts-table" class="table table-striped table-hover mb-0">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>User ID</th>
+                            <th>Activity ID</th>
+                            <th>Risk Level</th>
+                            <th>Description</th>
+                            <th>Timestamp</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="live-alert-table">
+                        <!-- Rows inserted by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block script %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- ===== WEEKLY CHART SCRIPT ===== -->
+<script>
+    // admin_weekly_data is passed from app.py
+    var adminData = JSON.parse('{{ admin_weekly_data | tojson | safe }}');
+
+    var ctx = document.getElementById("adminActivityChart").getContext("2d");
+
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: adminData.labels,
+            datasets: [{
+                label: "Total Activities",
+                data: adminData.counts,
+                backgroundColor: "rgba(54, 162, 235, 0.6)",
+                borderColor: "rgba(54, 162, 235, 1)",
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                title: {
+                    display: true,
+                    text: "System Activities per Day (Last 7 Days)",
+                    color: "black",
+                    font: { size: 18 }
+                },
+                legend: {
+                    labels: {
+                        color: "black",
+                        font: { size: 13 }
+                    }
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    title: {
+                        display: true,
+                        text: "Activity Count",
+                        color: "black"
+                    },
+                    ticks: { color: "black" }
+                },
+                x: {
+                    title: {
+                        display: true,
+                        text: "Days",
+                        color: "black"
+                    },
+                    ticks: { color: "black" }
+                }
+            }
+        }
+    });
+</script>
+
+<!-- ===== LIVE ALERT SCRIPT ===== -->
+<script>
+    var allAlerts = [];
+    var currentFilter = "all";
+
+    function renderAlerts() {
+        var table = document.getElementById("live-alert-table");
+        table.innerHTML = "";
+
+        var filtered = allAlerts.filter(function (a) {
+            if (currentFilter === "high") {
+                return a.risk_level === "High";
+            }
+            return a.risk_level === "High" || a.risk_level === "Medium";
+        });
+
+        filtered.forEach(function (a, index) {
+            var badgeClass = (a.risk_level === "High")
+                ? "badge bg-danger"
+                : "badge bg-warning text-dark";
+
+            var row = document.createElement("tr");
+            row.innerHTML =
+                "<td>" + (index + 1) + "</td>" +
+                "<td>" + a.user_id + "</td>" +
+                "<td>" + a.activity_id + "</td>" +
+                "<td><span class='" + badgeClass + "'>" + a.risk_level + "</span></td>" +
+                "<td>" + a.description + "</td>" +
+                "<td>" + a.timestamp + "</td>" +
+                "<td><span class='badge bg-primary'>" + a.status + "</span></td>";
+            table.appendChild(row);
+        });
+    }
+
+    function loadAlerts() {
+        fetch("/api/alerts/live")
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                allAlerts = data.alerts || [];
+                var countEl = document.getElementById("recent-alert-count");
+                if (countEl) {
+                    countEl.innerText = allAlerts.length;
+                }
+                renderAlerts();
+            })
+            .catch(function (err) {
+                console.error("Error loading alerts:", err);
+            });
+    }
+
+    setInterval(loadAlerts, 5000);
+    loadAlerts();
+</script>
+
+<!-- ===== USER LOG DROPDOWN SCRIPT ===== -->
+<script>
+    var userSelector = document.getElementById("userSelector");
+    var userLogTable = document.getElementById("user-log-table");
+
+    if (userSelector) {
+        userSelector.addEventListener("change", function () {
+            var userId = this.value;
+            userLogTable.innerHTML = "";
+
+            if (!userId) {
+                return;
+            }
+
+            fetch("/admin/user_logs/" + userId)
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    var logs = data.logs || [];
+                    logs.forEach(function (log, index) {
+                        var row = document.createElement("tr");
+                        row.innerHTML =
+                            "<td>" + (index + 1) + "</td>" +
+                            "<td>" + log.action_type + "</td>" +
+                            "<td>" + log.risk_score + "</td>" +
+                            "<td>" + log.timestamp + "</td>" +
+                            "<td>" + (log.details || "") + "</td>";
+                        userLogTable.appendChild(row);
+                    });
+                })
+                .catch(function (err) {
+                    console.error("Error loading user logs:", err);
+                });
+        });
+    }
+</script>
+
+{% endblock %}

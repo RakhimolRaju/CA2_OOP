@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}InsiderGuard{% endblock %}</title>
+
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    >
+
+    <!-- ===== GLOBAL BACKGROUND + FIXED READABILITY RULES ===== -->
+<style>
+
+    /* ========= GLOBAL BACKGROUND ========= */
+    body {
+        background: url("{{ url_for('static', filename='images/cyber_bg.jpg') }}")
+                    no-repeat center center fixed;
+        background-size: cover;
+        min-height: 100vh;
+        position: relative;
+    }
+
+    /* Dark overlay over everything */
+    body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        z-index: -1;
+    }
+
+    /* ========= GLOBAL TEXT FIX ========= */
+
+    /* All main-page text becomes white by default */
+    body, p, span, li, label, small {
+        color: #ffffff !important;
+    }
+
+    /* Headings remain white & readable */
+    h1, h2, h3, h4, h5, h6 {
+        color: #ffffff !important;
+        text-shadow: 0 2px 4px rgba(0,0,0,0.7);
+    }
+
+    /* Make muted text light gray instead of invisible */
+    .text-muted {
+        color: #e2e2e2 !important;
+    }
+
+    /* ========= NAVBAR FIX ========= */
+    .navbar-brand, .nav-link {
+        color: #ffffff !important;
+    }
+
+    /* ========= CARD FIX ========= */
+    .card {
+        background: rgba(255, 255, 255, 0.92) !important;
+        color: #000 !important;
+        backdrop-filter: blur(5px);
+        border-radius: 14px !important;
+    }
+
+    /* Inside cards: force black text for readability */
+    .card * {
+        color: #000 !important;
+    }
+
+    /* ========= TABLE FIX ========= */
+    .table thead th {
+        background-color: rgba(0,0,0,0.85) !important;
+        color: #fff !important;
+    }
+
+    .table tbody tr {
+        background: rgba(255,255,255,0.85) !important;
+        color: #000 !important;
+    }
+
+    /* ========= BUTTON VISIBILITY FIX ========= */
+    .btn-outline-dark {
+        color: #fff !important;
+        border-color: #fff !important;
+    }
+
+    .btn-outline-dark:hover {
+        background-color: #fff !important;
+        color: #000 !important;
+    }
+
+</style>
+
+
+    {% block head %}{% endblock %}
+</head>
+
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <div class="container-fluid">
+
+        <a class="navbar-brand" href="{{ url_for('index') }}">
+            InsiderGuard
+        </a>
+
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="navbarNav">
+
+            <!-- Left -->
+            <ul class="navbar-nav me-auto">
+                {% if current_user.is_authenticated %}
+                    {% if current_user.role == 'admin' %}
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('admin_dashboard') }}">Dashboard</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('view_logs') }}">Activity Logs</a></li>
+                        <li class="nav-item"><a class="nav-link" href="{{ url_for('manage_users') }}">Users</a></li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('index') }}">My Dashboard</a>
+                        </li>
+
+                        <!-- ⭐ NEW: My Activity menu item -->
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('my_activity') }}">My Activity</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('my_profile') }}">My Profile</a>
+                        </li>
+
+                    {% endif %}
+                {% endif %}
+            </ul>
+
+            <!-- Right -->
+            <ul class="navbar-nav ms-auto">
+                {% if current_user.is_authenticated %}
+                    <li class="nav-item">
+                        <span class="nav-link disabled">Logged in as <strong>{{ current_user.username }}</strong></span>
+                    </li>
+                    <li class="nav-item">
+                        <a class="btn btn-outline-light btn-sm" href="{{ url_for('logout') }}">Logout</a>
+                    </li>
+                {% else %}
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('login') }}">Login</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ url_for('register') }}">Register</a></li>
+                {% endif %}
+            </ul>
+
+        </div>
+    </div>
+</nav>
+
+<div class="container my-4">
+    {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+{% block script %}{% endblock %}
+
+</body>
+</html>
+

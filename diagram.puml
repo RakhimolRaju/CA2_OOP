@@ -1,0 +1,47 @@
+@startuml
+left to right direction
+
+actor "User" as U
+actor "Admin" as A
+actor "Email Server" as ES
+
+rectangle "InsiderGuard System" {
+
+  usecase "Login / Logout" as UC1
+  usecase "Perform Actions\n(download / restricted / failed login)" as UC2
+  usecase "View Own Activity" as UC3
+
+  usecase "View Alerts" as UC4
+  usecase "View All Logs" as UC5
+  usecase "View Activity by User\n(Filter Logs by User)" as UC6
+  usecase "Mark Alert as Resolved" as UC7
+
+  usecase "Log Activity" as UC8
+  usecase "Compute Risk Score" as UC9
+  usecase "Generate Alert" as UC10
+  usecase "Send High-Risk Email" as UC11
+  usecase "Aggregate Weekly Activity\nfor Dashboard" as UC12
+}
+
+U --> UC1
+U --> UC2
+U --> UC3
+
+A --> UC4
+A --> UC5
+A --> UC6
+A --> UC7
+
+UC2 --> UC8
+UC8 --> UC9
+UC9 --> UC10
+UC10 --> UC4
+UC10 --> UC5
+UC10 --> UC7
+
+UC10 --> UC11
+UC11 --> ES
+
+UC8 --> UC12
+
+@enduml

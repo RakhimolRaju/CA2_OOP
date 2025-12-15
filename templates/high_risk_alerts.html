@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}High Risk Alerts - InsiderGuard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+
+    <h2 class="text-danger mb-3">⚠️ High Risk Alerts</h2>
+    <p class="text-muted">
+        Only alerts with risk level <strong>HIGH</strong> are displayed here.
+    </p>
+
+    {% if alerts|length == 0 %}
+        <div class="alert alert-info">
+            No high‑risk alerts found.
+        </div>
+    {% else %}
+
+    <div class="card shadow-sm">
+        <div class="card-body p-0">
+
+            <table class="table table-striped table-hover mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th>
+                        <th>User</th>
+                        <th>Activity</th>
+                        <th>Description</th>
+                        <th>Timestamp</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for a in alerts %}
+                    <tr>
+                        <td>{{ loop.index }}</td>
+                        <td>{{ a.user_id }}</td>
+                        <td>{{ a.activity_id }}</td>
+                        <td>{{ a.description }}</td>
+                        <td>{{ a.timestamp }}</td>
+
+                        <td>
+                            {% if a.status == "Open" %}
+                                <span class="badge bg-danger">Open</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Resolved</span>
+                            {% endif %}
+                        </td>
+
+                        <td>
+                            <a href="{{ url_for('alert_detail', alert_id=a.id) }}"
+                               class="btn btn-sm btn-primary">
+                                View
+                            </a>
+
+                            {% if a.status == "Open" %}
+                            <a href="{{ url_for('resolve_alert', alert_id=a.id) }}"
+                               class="btn btn-sm btn-success">
+                                Mark Resolved
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
+
+    {% endif %}
+
+</div>
+{% endblock %}
